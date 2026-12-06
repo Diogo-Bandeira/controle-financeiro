@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { limiteEfetivo as calcLimiteEfetivo, somarMeses, toISODate, type MesAno } from "./fatura";
 import { MESES_RECORRENCIA, lancamentosRecorrentesDaJanela, mesDaData } from "./recorrencias";
 import { definirValoresOcultos, gravarLocalStorage, lerLocalStorage } from "./format";
+import { fetchAll } from "./fetch-all";
 import {
   aporteToRow, cartaoToRow, faturaPagaToRow, lancamentoToRow, mapAporte, mapCartao, mapFaturaPaga, mapLancamento, mapMeta, mapOrcamento,
   mapParcelamento, mapPrioridade, mapRecorrencia, mapRecorrenciaExcecao, mapSubcategoria, metaToRow, orcamentoToRow, parcelamentoToRow,
@@ -45,10 +46,13 @@ function useEntidade<T extends ComId, R>(householdId: string | null, cfg: Config
 
   const carregar = useCallback(async () => {
     if (!householdId) return;
-    const base = db.from(tabela).select("*").eq("household_id", householdId);
-    const { data, error } = await (ordem ? base.order(ordem, { ascending: true }) : base);
+    const { data, error } = await fetchAll<R>((de, ate) => {
+      const base = db.from(tabela).select("*").eq("household_id", householdId);
+      // "id" como desempate garante ordem estável entre páginas.
+      return (ordem ? base.order(ordem, { ascending: true }) : base).order("id").range(de, ate);
+    });
     if (error) { toast.error(`Erro ao carregar ${rotulo}`); return; }
-    setItens((data as R[]).map(map));
+    setItens(data.map(map));
   }, [householdId, tabela, rotulo, map, ordem]);
 
   const add = useCallback(async (x: Omit<T, "id">): Promise<T | null> => {

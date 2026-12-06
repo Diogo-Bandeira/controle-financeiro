@@ -27,7 +27,7 @@ vi.mock("@/integrations/supabase/client", () => {
       maybeSingle: () => Promise.resolve({ data: null, error: null }),
       single: () => Promise.resolve({ data: null, error: null }),
     };
-    for (const m of ["select", "eq", "in", "order", "limit", "insert", "update", "upsert", "delete"]) q[m] = () => q;
+    for (const m of ["select", "eq", "in", "order", "range", "limit", "insert", "update", "upsert", "delete"]) q[m] = () => q;
     return q;
   };
   const canal = { on: () => canal, subscribe: () => canal };
